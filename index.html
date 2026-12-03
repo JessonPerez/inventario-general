@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inventario TI</title>
+<title>Sistema de Inventarios para equipos de cómputo</title>
 <style>
 :root{--bg:#f6f7f9;--sf:#fff;--tx:#1b1f24;--mu:#6a7380;--bd:#dde1e6;--ac:#2456d6;--ok:#1a7f4b;--wn:#b45309}
 @media(prefers-color-scheme:dark){:root{--bg:#14171b;--sf:#1e2227;--tx:#e8eaed;--mu:#9aa3ae;--bd:#333a42;--ac:#6c95ff;--ok:#4cc38a;--wn:#f0a24b}}
@@ -16,24 +16,25 @@ table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;
 #pr{display:none}
 @media print{.app{display:none}#pr{display:block;background:#fff;color:#000;font:12px Arial,sans-serif;padding:20px}#pr table{min-width:0}#pr td,#pr th{border:1px solid #777;color:#000;white-space:normal;padding:4px 6px}#pr h3{margin:14px 0 4px;background:#ddd;padding:3px 6px}.sig{display:flex;gap:60px;margin-top:60px;text-align:center}.sig div{flex:1;border-top:1px solid #000;padding-top:4px}}
 </style></head><body>
-<div class="app"><h1 style="font-size:20px;margin:0 0 12px">Inventario TI</h1><nav id="nav"></nav><div id="v"></div></div><div id="pr"></div>
+<div class="app"><h1 id="ttl" style="font-size:20px;margin:0 0 12px">Inventario TI</h1><nav id="nav"></nav><div id="v"></div></div><div id="pr"></div>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycbyNnuqChw4GivlXiRfAgb2OvkH2JG8anMS3S5ufrVF9w9bY2Rx3y5LIhjH4IZfM5yHi/exec';   // URL de la implementación web de Apps Script
+const NOMBRE='Sistema de Inventarios para equipos de cómputo';
 const RESP=['Utilizar el equipo exclusivamente para fines laborales.','Mantener el equipo en buenas condiciones físicas y de funcionamiento.','No instalar software no autorizado por el Departamento de Informática.','No compartir usuarios, contraseñas o accesos corporativos con terceros.','Reportar de inmediato cualquier daño, falla, robo o pérdida del equipo.','Permitir revisiones técnicas o auditorías cuando la empresa lo considere necesario.','Devolver el equipo completo al finalizar la relación laboral o cuando se requiera.','Asumir la responsabilidad en caso de daño ocasionado por negligencia o mal uso.']; // ajusta al texto oficial de tu política
 const EST=['Nuevo','Bueno','Regular','Mal estado'];
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 let S=JSON.parse(sessionStorage.getItem('s')||'null'),D=null,AU=null,tab='INVENTARIO',q='',ft='',fd=false,f=null;const W=()=>S&&S.rol!=='Lectura',A=()=>S&&S.rol==='Admin';
 async function api(p){const r=await fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:S&&S.token,...p})});const j=await r.json();if(j.error){if(j.error==='SESION')salir(true);throw j.error}return j}
 async function reload(){D=await api({a:'all'})}
-function salir(x){S=null;D=null;f=null;AU=null;sessionStorage.removeItem('s');if(x)alert('La sesión expiró. Ingresa de nuevo.');login()}
-function login(m=''){$('nav').innerHTML='';$('v').innerHTML=`<div class="card" style="max-width:340px;margin:40px auto"><b>Ingresar al sistema</b><div style="display:grid;gap:10px;margin-top:12px"><div><label>Usuario</label><input id="lu" autocomplete="username"></div><div><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div><button class="p" onclick="entrar()">Entrar</button><span class="wn">${E(m)}</span></div></div>`;$('lu').focus()}
+function salir(x){const t=S&&S.token;if(t&&!x)fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'logout',s:t})}).catch(()=>{});S=null;D=null;f=null;AU=null;sessionStorage.removeItem('s');if(x)alert('La sesión expiró. Ingresa de nuevo.');login()}
+function login(m=''){$('ttl').style.display='none';$('nav').innerHTML='';$('v').innerHTML=`<div class="card" style="max-width:360px;margin:40px auto"><b style="display:block;text-align:center;font-size:17px;line-height:1.3">${NOMBRE}</b><p class="mu" style="text-align:center;margin:6px 0 0">Ingresar al sistema</p><div style="display:grid;gap:10px;margin-top:14px"><div><label>Usuario</label><input id="lu" autocomplete="username"></div><div><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div><button class="p" onclick="entrar()">Entrar</button><span class="wn">${E(m)}</span></div></div>`;$('lu').focus()}
 
 function instalacion(m=''){
-  $('nav').innerHTML='';
+  $('ttl').style.display='none';$('nav').innerHTML='';
   $('v').innerHTML=`<div class="card" style="max-width:430px;margin:40px auto">
-    <b>Configuración inicial</b>
-    <p class="mu" style="margin:8px 0 14px">Crea la cuenta del administrador principal. Esta cuenta tendrá el control administrativo del inventario.</p>
+    <b style="display:block;text-align:center;font-size:17px">${NOMBRE}</b>
+    <p class="mu" style="margin:8px 0 14px;text-align:center">Configuración inicial: crea la cuenta del administrador principal.</p>
     <div style="display:grid;gap:10px">
       <div><label>Usuario administrador</label><input id="iu" autocomplete="username" maxlength="30" placeholder="Ej. admin.it"></div>
       <div><label>Contraseña (mínimo 8 caracteres)</label><input id="ip" type="password" autocomplete="new-password"></div>
@@ -50,7 +51,7 @@ async function crearAdmin(){
   if(!u||!p||!c){$('im').textContent='Completa todos los campos';return}
   if(p.length<8){$('im').textContent='La contraseña debe tener al menos 8 caracteres';return}
   if(p!==c){$('im').textContent='Las contraseñas no coinciden';return}
-  $('ib').disabled=true;$('ib').textContent='Creando administrador...'; 
+  $('ib').disabled=true;$('ib').textContent='Creando administrador...';
   try{
     await api({a:'crear_admin_inicial',u,p,confirmar:c});
     S=null;sessionStorage.removeItem('s');
@@ -73,15 +74,15 @@ async function boot(){
   }
 }
 
-async function entrar(){try{const j=await api({a:'login',u:$('lu').value.trim(),p:$('lp').value});S=j;sessionStorage.setItem('s',JSON.stringify(j));init()}catch(e){login(String(e))}}
+async function entrar(){const b=document.querySelector('#v button.p');if(b){b.disabled=true;b.textContent='Verificando...'}try{const j=await api({a:'login',u:$('lu').value.trim(),p:$('lp').value});S=j;sessionStorage.setItem('s',JSON.stringify(j));init()}catch(e){login(String(e))}}
 async function init(){if(!S)return boot();try{await reload();draw()}catch(e){if(S)$('v').innerHTML=`<div class="card">Error: ${E(e)} <button onclick="init()">Reintentar</button></div>`}}
 async function clave(){const o=prompt('Contraseña actual');if(!o)return;const n=prompt('Nueva contraseña (mínimo 8 caracteres)');if(!n)return;if(n.length<8)return alert('La contraseña debe tener al menos 8 caracteres');try{await api({a:'passwd',old:o,pw:n});alert('Contraseña actualizada')}catch(e){alert(e)}}
 function vAcc(){if(AU===null){api({a:'u_list'}).then(r=>{AU=r.rows;draw()}).catch(e=>alert(e));return'<p class="mu">Cargando...</p>'}
- return`<div class="card"><b>Usuarios del sistema</b><div class="g" style="margin-top:10px"><div><label>Usuario</label><input id="au"></div><div><label>Contraseña (mín. 12)</label><input id="ap" type="password" autocomplete="new-password"></div><div><label>Rol</label><select id="ar"><option>Lectura</option><option>Escritura</option><option>Admin</option></select></div><div><label>Activo</label><select id="aa"><option>Sí</option><option>No</option></select></div></div><div class="bar" style="margin:12px 0 0"><button class="p" onclick="accSave()">Guardar usuario</button><span class="mu">Para editar uno existente usa su mismo usuario; contraseña vacía = no cambiarla.</span></div></div>`+tbl([['Usuario'],['Rol'],['Activo']],AU.map(r=>[r,0]),r=>`<button class="s" onclick="$('au').value='${E(r.Usuario)}';$('ar').value='${r.Rol}';$('aa').value='${r.Activo}'">Editar</button> <button class="s" onclick="accDel('${E(r.Usuario)}')">Borrar</button>`)}
+ return`<div class="card"><b>Usuarios del sistema</b><div class="g" style="margin-top:10px"><div><label>Usuario</label><input id="au"></div><div><label>Contraseña (mín. 8)</label><input id="ap" type="password" autocomplete="new-password"></div><div><label>Rol</label><select id="ar"><option>Lectura</option><option>Escritura</option><option>Admin</option></select></div><div><label>Activo</label><select id="aa"><option>Sí</option><option>No</option></select></div></div><div class="bar" style="margin:12px 0 0"><button class="p" onclick="accSave()">Guardar usuario</button><span class="mu">Para editar uno existente usa su mismo usuario; contraseña vacía = no cambiarla.</span></div></div>`+tbl([['Usuario'],['Rol'],['Activo'],['Principal']],AU.map(r=>[r,0]),r=>`<button class="s" onclick="$('au').value='${E(r.Usuario)}';$('ar').value='${r.Rol}';$('aa').value='${r.Activo}'">Editar</button> ${r.Principal==='Sí'?'':`<button class="s" onclick="accDel('${E(r.Usuario)}')">Borrar</button>`}`)}
 async function accSave(){try{await api({a:'u_save',u:$('au').value.trim(),p:$('ap').value,rol:$('ar').value,on:$('aa').value});AU=null;draw()}catch(e){alert(e)}}
 async function accDel(u){if(!confirm('¿Borrar el usuario '+u+'?'))return;try{await api({a:'u_del',u});AU=null;draw()}catch(e){alert(e)}}
 const T={INVENTARIO:'Inventario',ENTREGAS:'Entregas',USUARIOS:'Usuarios',ACCESO:'Accesos'};
-function draw(){$('nav').innerHTML=Object.keys(T).filter(k=>k!=='ACCESO'||A()).map(k=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';q='';f=null;draw()">${T[k]}</button>`).join('')+`<button onclick="init()">Recargar</button><span class="mu" style="margin-left:auto;align-self:center">${E(S.u)} (${S.rol})</span><button onclick="clave()">Mi contraseña</button><button onclick="salir()">Salir</button>`;$('v').innerHTML=f?(f.t==='ENTREGAS'?vFE():vF()):{INVENTARIO:vInv,ENTREGAS:vEnt,USUARIOS:vUsr,ACCESO:vAcc}[tab]()}
+function draw(){$('ttl').style.display='';$('nav').innerHTML=Object.keys(T).filter(k=>(k!=='ACCESO'||A())&&(k!=='USUARIOS'||D.USUARIOS)).map(k=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';q='';f=null;draw()">${T[k]}</button>`).join('')+`<button onclick="init()">Recargar</button><span class="mu" style="margin-left:auto;align-self:center">${E(S.u)} (${S.rol})</span><button onclick="clave()">Mi contraseña</button><button onclick="salir()">Salir</button>`;$('v').innerHTML=f?(f.t==='ENTREGAS'?vFE():vF()):{INVENTARIO:vInv,ENTREGAS:vEnt,USUARIOS:vUsr,ACCESO:vAcc}[tab]()}
 const hit=r=>!q||Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase());
 const bar=(x='')=>`<div class="bar"><input id="q" type="search" placeholder="Buscar..." value="${E(q)}" oninput="q=this.value;draw();const i=$('q');i.focus();i.setSelectionRange(q.length,q.length)">${x}${W()?`<button class="p" onclick="ed('${tab}',-1)">+ Nuevo</button>`:''}</div>`;
 const tbl=(cols,rows,act)=>`<div class="card tw"><table><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}<th></th></tr>${rows.map(([r,i])=>`<tr>${cols.map(c=>`<td>${c[1]?c[1](r):E(r[c[0]])}</td>`).join('')}<td>${act(r,i)}</td></tr>`).join('')||'<tr><td>Sin resultados</td></tr>'}</table></div>`;
@@ -96,7 +97,7 @@ const opt=(a,s)=>a.map(([v,l])=>`<option value="${E(v)}" ${String(v)===String(s)
 function ed(t,i){if(i<0&&!W())return;f={t,i,d:i<0?{}:{...D[t][i]},c:[]};if(t==='ENTREGAS'){if(i<0)f.d={Fecha:today(),'Entregado por':localStorage.getItem('eb')||''};else f.c=String(f.d['Códigos']).split(',').map(x=>x.trim()).filter(Boolean)}draw()}
 function sync(){document.querySelectorAll('.fi').forEach(e=>f.d[e.dataset.k]=e.value)}
 function vF(){const{t,i,d}=f,H=D.H[t];let pre='';
- if(t==='INVENTARIO'&&i<0)pre=`<div class="g w"><div><label>Empresa</label><select class="fi" data-k="_e" onchange="gen()"><option value="">-</option>${opt(D.EMPRESAS.map(e=>[String(e.Empresa).padStart(2,'0'),e.Empresa+' - '+e.Nombre]),'')}</select></div><div><label>Tipo de activo</label><select class="fi" data-k="_t" onchange="gen()"><option value="">-</option>${opt(D.TIPOS.map(x=>[x['Tipo Activo'],x['Tipo Activo']+' - '+x['Tipo Equipo']]),'')}</select></div></div>`;
+ if(t==='INVENTARIO'&&i<0)pre=`<div class="g w"><div><label>Empresa</label><select class="fi" data-k="_e" onchange="gen()"><option value="">-</option>${opt(D.EMPRESAS.map(e=>[String(e.Empresa).padStart(2,'0'),e.Empresa+' - '+e.Nombre]),d._e||'')}</select></div><div><label>Tipo de activo</label><select class="fi" data-k="_t" onchange="gen()"><option value="">-</option>${opt(D.TIPOS.map(x=>[x['Tipo Activo'],x['Tipo Activo']+' - '+x['Tipo Equipo']]),d._t||'')}</select></div></div>`;
  const fld=k=>{const v=d[k]??'',a=`class="fi" data-k="${k}" ${W()?'':'disabled'}`;
   if(k==='Observaciones')return`<div class="w"><label>${k}</label><textarea ${a} rows="3">${E(v)}</textarea></div>`;
   if(k==='Tipo de Equipo')return`<div><label>${k}</label><select ${a}><option value="">-</option>${opt(D.TIPOS.map(x=>[x['Tipo Equipo'],x['Tipo Equipo']]),v)}</select></div>`;
@@ -104,15 +105,15 @@ function vF(){const{t,i,d}=f,H=D.H[t];let pre='';
   const dt=/^Fecha|Vence$/.test(k);return`<div><label>${k}</label><input ${a} ${dt?'type="date"':''} value="${E(v)}" ${i>=0&&k===H[0]?'readonly':''}></div>`};
  return`<div class="card"><b>${i<0?'Nuevo':'Editar'} - ${T[t]}</b>${pre}<div class="g" style="margin-top:10px">${H.map(fld).join('')}</div><div class="bar" style="margin:12px 0 0">${W()?'<button class="p" onclick="save()">Guardar</button>':''}<button onclick="f=null;draw()">Cancelar</button></div></div>`}
 function gen(){sync();const{_e,_t}=f.d;if(!_e||!_t)return;const p=_t+'-'+_e+'-',n=Math.max(0,...D.INVENTARIO.filter(r=>String(r['ID del Equipo']).startsWith(p)).map(r=>+String(r['ID del Equipo']).slice(p.length)||0))+1;f.d['ID del Equipo']=p+String(n).padStart(4,'0');f.d['Tipo de Equipo']=(D.TIPOS.find(x=>x['Tipo Activo']===_t)||{})['Tipo Equipo']||'';draw()}
-async function save(){sync();const{t,i,d}=f;try{await api({a:i<0?'add':'upd',t,key:i<0?undefined:D[t][i][D.H[t][0]],data:d});await reload();f=null;draw()}catch(e){alert(e)}}
+async function save(){sync();const{t,i}=f,d={...f.d};delete d._e;delete d._t;try{await api({a:i<0?'add':'upd',t,key:i<0?undefined:D[t][i][D.H[t][0]],data:d});await reload();f=null;draw()}catch(e){alert(e)}}
 async function del(t,i){if(!confirm('¿Borrar este registro?'))return;try{await api({a:'del',t,key:D[t][i][D.H[t][0]]});await reload();draw()}catch(e){alert(e)}}
 function vFE(){const{i,d,c}=f,ro=i>=0,libres=D.INVENTARIO.filter(r=>!r['Usuario Asignado']&&!c.includes(r['ID del Equipo']));
- return`<div class="card"><b>${ro?'Entrega No. '+d['No.']:'Nueva entrega de equipo'}</b><div class="g" style="margin-top:10px"><div><label>Fecha</label><input class="fi" data-k="Fecha" type="date" value="${E(d.Fecha)}"></div><div><label>Responsable</label><input class="fi" data-k="Responsable" list="ul" value="${E(d.Responsable)}" onchange="fill(this.value)"><datalist id="ul">${D.USUARIOS.map(u=>`<option>${E(u.Nombre)}</option>`).join('')}</datalist></div>${['Puesto','Dep./Proyecto','DPI','Entregado por'].map(k=>`<div><label>${k}</label><input class="fi" data-k="${k}" value="${E(d[k])}"></div>`).join('')}
- <div class="w"><label>Equipos entregados</label><div>${c.map((x,j)=>`<span class="tag chip">${E(x)} <a href="#" onclick="f.c.splice(${j},1);sync();draw();return false">x</a></span>`).join('')}</div>${ro?'':`<div class="bar" style="margin-top:6px"><select id="cs">${opt(libres.map(r=>[r['ID del Equipo'],`${r['ID del Equipo']} - ${r.Marca||''} ${r.Modelo||''}`]),'')}</select><button onclick="sync();if($('cs').value){f.c.push($('cs').value);draw()}">Agregar</button></div>`}</div>
- <div class="w"><label>Observaciones</label><textarea class="fi" data-k="Observaciones" rows="2">${E(d.Observaciones)}</textarea></div></div><div class="bar" style="margin:12px 0 0">${ro?'':'<button class="p" onclick="saveE()">Guardar entrega</button>'}<button onclick="f=null;draw()">${ro?'Cerrar':'Cancelar'}</button></div></div>`}
-function fill(n){const u=D.USUARIOS.find(x=>x.Nombre===n);if(!u)return;sync();Object.assign(f.d,{Puesto:u.Puesto,'Dep./Proyecto':u['Dep./Proyecto'],DPI:u.DPI});draw()}
+ return`<div class="card"><b>${ro?'Entrega No. '+d['No.']:'Nueva entrega de equipo'}</b><div class="g" style="margin-top:10px"><div><label>Fecha</label><input class="fi" data-k="Fecha" type="date" value="${E(d.Fecha)}" ${ro?'disabled':''}></div><div><label>Responsable</label><input class="fi" data-k="Responsable" list="ul" value="${E(d.Responsable)}" onchange="fill(this.value)" ${ro?'disabled':''}><datalist id="ul">${(D.USUARIOS||[]).map(u=>`<option>${E(u.Nombre)}</option>`).join('')}</datalist></div>${['Puesto','Dep./Proyecto','DPI','Entregado por'].map(k=>`<div><label>${k}</label><input class="fi" data-k="${k}" value="${E(d[k])}" ${ro?'disabled':''}></div>`).join('')}
+ <div class="w"><label>Equipos entregados</label><div>${c.map((x,j)=>`<span class="tag chip">${E(x)} ${ro?'':`<a href="#" onclick="f.c.splice(${j},1);sync();draw();return false">x</a>`}</span>`).join('')}</div>${ro?'':`<div class="bar" style="margin-top:6px"><select id="cs">${opt(libres.map(r=>[r['ID del Equipo'],`${r['ID del Equipo']} - ${r.Marca||''} ${r.Modelo||''}`]),'')}</select><button onclick="sync();if($('cs').value){f.c.push($('cs').value);draw()}">Agregar</button></div>`}</div>
+ <div class="w"><label>Observaciones</label><textarea class="fi" data-k="Observaciones" rows="2" ${ro?'disabled':''}>${E(d.Observaciones)}</textarea></div></div><div class="bar" style="margin:12px 0 0">${ro?'':'<button class="p" onclick="saveE()">Guardar entrega</button>'}<button onclick="f=null;draw()">${ro?'Cerrar':'Cancelar'}</button></div></div>`}
+function fill(n){const u=(D.USUARIOS||[]).find(x=>x.Nombre===n);if(!u)return;sync();Object.assign(f.d,{Puesto:u.Puesto,'Dep./Proyecto':u['Dep./Proyecto'],DPI:u.DPI});draw()}
 async function saveE(){sync();const d=f.d;if(!d.Responsable||!f.c.length)return alert('Indica el responsable y al menos un equipo');d['Códigos']=f.c.join(', ');d.Estado='Activa';localStorage.setItem('eb',d['Entregado por']||'');
- try{if(!D.USUARIOS.some(u=>u.Nombre===d.Responsable))await api({a:'add',t:'USUARIOS',data:{Nombre:d.Responsable,Puesto:d.Puesto,'Dep./Proyecto':d['Dep./Proyecto'],DPI:d.DPI}});
+ try{if(!(D.USUARIOS||[]).some(u=>u.Nombre===d.Responsable))await api({a:'add',t:'USUARIOS',data:{Nombre:d.Responsable,Puesto:d.Puesto,'Dep./Proyecto':d['Dep./Proyecto'],DPI:d.DPI}});
  const r=await api({a:'add',t:'ENTREGAS',data:d});for(const c of f.c){const x=D.INVENTARIO.find(y=>y['ID del Equipo']===c);await api({a:'upd',t:'INVENTARIO',key:c,data:{...x,'Usuario Asignado':d.Responsable,Puesto:d.Puesto||x.Puesto,Proyecto:d['Dep./Proyecto']||x.Proyecto}})}
  await reload();f=null;draw();const i=D.ENTREGAS.findIndex(e=>e['No.']==r.key);if(confirm('Entrega guardada. ¿Imprimir la hoja de responsabilidad?'))imprimir(i)}catch(e){alert(e)}}
 async function devolver(i){const e=D.ENTREGAS[i];if(!confirm('¿Marcar entrega No. '+e['No.']+' como devuelta?'))return;try{for(const c of String(e['Códigos']).split(',').map(x=>x.trim())){const x=D.INVENTARIO.find(y=>y['ID del Equipo']===c);if(x&&x['Usuario Asignado']===e.Responsable)await api({a:'upd',t:'INVENTARIO',key:c,data:{...x,'Usuario Asignado':''}})}
