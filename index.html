@@ -36,7 +36,7 @@ function instalacion(m=''){
     <p class="mu" style="margin:8px 0 14px">Crea la cuenta del administrador principal. Esta cuenta tendrá el control administrativo del inventario.</p>
     <div style="display:grid;gap:10px">
       <div><label>Usuario administrador</label><input id="iu" autocomplete="username" maxlength="30" placeholder="Ej. admin.it"></div>
-      <div><label>Contraseña (mínimo 12 caracteres)</label><input id="ip" type="password" autocomplete="new-password"></div>
+      <div><label>Contraseña (mínimo 8 caracteres)</label><input id="ip" type="password" autocomplete="new-password"></div>
       <div><label>Confirmar contraseña</label><input id="ic" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')crearAdmin()"></div>
       <button class="p" id="ib" onclick="crearAdmin()">Crear administrador principal</button>
       <span class="wn" id="im">${E(m)}</span>
@@ -75,7 +75,7 @@ async function boot(){
 
 async function entrar(){try{const j=await api({a:'login',u:$('lu').value.trim(),p:$('lp').value});S=j;sessionStorage.setItem('s',JSON.stringify(j));init()}catch(e){login(String(e))}}
 async function init(){if(!S)return boot();try{await reload();draw()}catch(e){if(S)$('v').innerHTML=`<div class="card">Error: ${E(e)} <button onclick="init()">Reintentar</button></div>`}}
-async function clave(){const o=prompt('Contraseña actual');if(!o)return;const n=prompt('Nueva contraseña (mínimo 12 caracteres)');if(!n)return;if(n.length<12)return alert('La contraseña debe tener al menos 12 caracteres');try{await api({a:'passwd',old:o,pw:n});alert('Contraseña actualizada')}catch(e){alert(e)}}
+async function clave(){const o=prompt('Contraseña actual');if(!o)return;const n=prompt('Nueva contraseña (mínimo 8 caracteres)');if(!n)return;if(n.length<8)return alert('La contraseña debe tener al menos 8 caracteres');try{await api({a:'passwd',old:o,pw:n});alert('Contraseña actualizada')}catch(e){alert(e)}}
 function vAcc(){if(AU===null){api({a:'u_list'}).then(r=>{AU=r.rows;draw()}).catch(e=>alert(e));return'<p class="mu">Cargando...</p>'}
  return`<div class="card"><b>Usuarios del sistema</b><div class="g" style="margin-top:10px"><div><label>Usuario</label><input id="au"></div><div><label>Contraseña (mín. 12)</label><input id="ap" type="password" autocomplete="new-password"></div><div><label>Rol</label><select id="ar"><option>Lectura</option><option>Escritura</option><option>Admin</option></select></div><div><label>Activo</label><select id="aa"><option>Sí</option><option>No</option></select></div></div><div class="bar" style="margin:12px 0 0"><button class="p" onclick="accSave()">Guardar usuario</button><span class="mu">Para editar uno existente usa su mismo usuario; contraseña vacía = no cambiarla.</span></div></div>`+tbl([['Usuario'],['Rol'],['Activo']],AU.map(r=>[r,0]),r=>`<button class="s" onclick="$('au').value='${E(r.Usuario)}';$('ar').value='${r.Rol}';$('aa').value='${r.Activo}'">Editar</button> <button class="s" onclick="accDel('${E(r.Usuario)}')">Borrar</button>`)}
 async function accSave(){try{await api({a:'u_save',u:$('au').value.trim(),p:$('ap').value,rol:$('ar').value,on:$('aa').value});AU=null;draw()}catch(e){alert(e)}}
