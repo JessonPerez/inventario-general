@@ -48,7 +48,7 @@ function instalacion(m=''){
 async function crearAdmin(){
   const u=$('iu').value.trim(),p=$('ip').value,c=$('ic').value;
   if(!u||!p||!c){$('im').textContent='Completa todos los campos';return}
-  if(p.length<12){$('im').textContent='La contraseña debe tener al menos 12 caracteres';return}
+  if(p.length<8){$('im').textContent='La contraseña debe tener al menos 8 caracteres';return}
   if(p!==c){$('im').textContent='Las contraseñas no coinciden';return}
   $('ib').disabled=true;$('ib').textContent='Creando administrador...';
   try{
