@@ -37,7 +37,7 @@ button:disabled{opacity:.4;cursor:default}a{color:var(--ac)}s{opacity:.55}
 .rs{margin:0 0 4px;font-size:10.5px}.rs p{margin:2px 0}.ob{font-weight:bold;font-size:10px;margin-top:8px}.ln{border-bottom:1px solid #000;min-height:15px;font-size:10.5px}
 .fr{display:flex;gap:40px;margin-top:46px}.fr>div{flex:1}.f{border-bottom:1px solid #000;height:40px;text-align:right;font-weight:bold;font-size:10px}.fl{display:flex;align-items:center;gap:14px;margin-top:4px}.fl span{background:#ed7d31;color:#fff;font-weight:bold;padding:3px 14px}.fl b{font-size:11px}}
 </style></head><body>
-<div class="app"><h1 id="ttl" style="font-size:20px;margin:0 0 12px">Inventario TI</h1><div class="shell"><main id="v"></main><aside id="side"></aside></div></div><div id="pr"></div>
+<div class="app"><h1 id="ttl" style="font-size:20px;margin:0 0 12px">Inventario TI</h1><div class="shell"><aside id="side"></aside><main id="v"></main></div></div><div id="pr"></div>
 <script>
 const URL_API='https://script.google.com/macros/s/AKfycbyNnuqChw4GivlXiRfAgb2OvkH2JG8anMS3S5ufrVF9w9bY2Rx3y5LIhjH4IZfM5yHi/exec';   // URL de la implementación web de Apps Script
 const NOMBRE='Sistema de Inventarios para equipos de cómputo';
@@ -48,7 +48,7 @@ const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"]/g,c=>({
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 let S=JSON.parse(sessionStorage.getItem('s')||'null'),D=null,AU=null,tab='HOME',act='buscar',q='',ft='',fs='',fe='',f=null,af=null,note='';const W=()=>S&&S.rol!=='Lectura',A=()=>S&&S.rol==='Admin';
 async function api(p){const r=await fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:S&&S.token,...p})});const j=await r.json();if(j.error){if(j.error==='SESION')salir(true);throw j.error}return j}
-async function reload(){D=await api({a:'all'})}
+async function reload(){D=await api({a:'all'});idx()}
 function salir(x){const t=S&&S.token;if(t&&!x)fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'logout',s:t})}).catch(()=>{});S=null;D=null;f=null;AU=null;af=null;tab='HOME';act='buscar';sessionStorage.removeItem('s');if(x)alert('La sesión expiró. Ingresa de nuevo.');login()}
 function login(m=''){document.body.classList.add('lg');$('ttl').style.display='none';$('side').innerHTML='';$('v').innerHTML=`<div class="lgc"><div class="lgs">${NOMBRE}</div><div class="lgt">Acceso al Sistema</div><p class="sub">Ingrese sus credenciales para continuar.</p><label for="lu">Usuario:</label><input id="lu" autocomplete="username" onkeydown="if(event.key==='Enter')$('lp').focus()"><label for="lp">Contraseña:</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"><label class="ck"><input type="checkbox" style="width:auto" onchange="$('lp').type=this.checked?'text':'password'"> Mostrar Contraseña</label><button class="p" onclick="entrar()">Ingresar</button><div class="wn" style="margin-top:12px;text-align:center">${E(m)}</div><div class="lgf">¿Necesitas acceso? Solicítalo al administrador del sistema.</div></div>`;$('lu').focus()}
 
@@ -85,18 +85,12 @@ async function crearAdmin(){
 }
 
 async function boot(){
-  try{
-    const estado=await api({a:'estado_inicial'});
-    if(estado.necesitaAdmin){S=null;sessionStorage.removeItem('s');instalacion();return}
-    if(S){await init();return}
-    login();
-  }catch(e){
-    $('side').innerHTML='';
-    $('v').innerHTML=`<div class="card">No se pudo consultar el estado del sistema: ${E(e)}<br><button onclick="boot()">Reintentar</button></div>`;
-  }
+  if(S){await init();return}
+  login();
+  try{const estado=await api({a:'estado_inicial'});if(estado.necesitaAdmin&&!S&&$('lu')&&!$('lu').value)instalacion()}catch(e){}
 }
 
-async function entrar(){const b=document.querySelector('#v button.p');if(b){b.disabled=true;b.textContent='Verificando...'}try{const j=await api({a:'login',u:$('lu').value.trim(),p:$('lp').value});S=j;sessionStorage.setItem('s',JSON.stringify(j));init()}catch(e){login(String(e))}}
+async function entrar(){const b=document.querySelector('#v button.p');if(b){b.disabled=true;b.textContent='Verificando...'}try{const j=await api({a:'login',u:$('lu').value.trim(),p:$('lp').value});D=j.data;S={token:j.token,u:j.u,rol:j.rol};sessionStorage.setItem('s',JSON.stringify(S));if(D)idx();else await reload();draw()}catch(e){login(String(e))}}
 async function init(){if(!S)return boot();try{await reload();draw()}catch(e){if(S)$('v').innerHTML=`<div class="card">Error: ${E(e)} <button onclick="init()">Reintentar</button></div>`}}
 async function clave(){const o=prompt('Contraseña actual');if(!o)return;const n=prompt('Nueva contraseña (mínimo 8 caracteres)');if(!n)return;if(n.length<8)return alert('La contraseña debe tener al menos 8 caracteres');try{await api({a:'passwd',old:o,pw:n});alert('Contraseña actualizada')}catch(e){alert(e)}}
 
@@ -108,10 +102,10 @@ const MENU=[
  ['ENTREGAS','Entregas',[['nuevo','Ingreso','W'],['buscar','Búsqueda'],['imprimir','Impresión'],['devolver','Devolución','W']]],
  ['MANTENIMIENTOS','Mantenimientos',[['nuevo','Ingreso','W'],['buscar','Búsqueda'],['pend','Pendientes'],['editar','Modificación','W'],['borrar','Eliminación','A']]]];
 const okp=p=>!p||(p==='W'?W():A());
-const visible=m=>m==='ACCESO'?A():m==='USUARIOS'?!!D.USUARIOS:m==='MANTENIMIENTOS'?!!D.MANTENIMIENTOS:true;
+const visible=m=>m==='ACCESO'?A():m==='USUARIOS'?!!D.USUARIOS:true;
 const OPEN={};
 function go(m,a,pre){tab=m;act=a||'buscar';q='';f=null;af=null;note='';ft='';fs=(pre&&pre.fs)||'';fe=(pre&&pre.fe)||'';if(m!=='HOME')OPEN[m]=true;
- if(act==='nuevo'&&m==='ACCESO'){af={};draw()}else if(act==='nuevo')ed(m,-1);else draw()}
+ if(act==='nuevo'&&m==='ACCESO'){af={};draw()}else if(act==='nuevo'&&!(m==='MANTENIMIENTOS'&&!D.MANTENIMIENTOS))ed(m,-1);else draw()}
 function toggle(m){OPEN[m]=!OPEN[m];$('side').innerHTML=side()}
 function side(){return`<div class="card sbx"><button class="mi ${tab==='HOME'?'on':''}" onclick="go('HOME')">Inicio</button>`+MENU.filter(([m])=>visible(m)).map(([m,l,it])=>`<div><button class="mg" onclick="toggle('${m}')"><span>${l}</span><span class="chev ${OPEN[m]?'o':''}">▸</span></button>${OPEN[m]?`<div class="sub">${it.filter(x=>okp(x[2])).map(([a,n])=>`<button class="mi ${tab===m&&act===a?'on':''}" onclick="go('${m}','${a}')">${n}</button>`).join('')}</div>`:''}</div>`).join('')+`<div class="usr"><div class="mu">${E(S.u)} (${S.rol})</div><button class="s" onclick="init()">Recargar</button><button class="s" onclick="clave()">Mi contraseña</button><button class="s" onclick="salir()">Salir</button></div></div>`}
 const hd=()=>{const m=MENU.find(x=>x[0]===tab),a=m&&m[2].find(x=>x[0]===act);return m?`<h2 style="margin:0 0 12px;font-size:17px">${m[1]} › ${a?a[1]:''}</h2>`:''};
@@ -124,7 +118,8 @@ function cancelar(){f=null;if(act==='nuevo')act='buscar';draw()}
 const lista=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean),pad=n=>String(n).padStart(5,'0');
 const libre=r=>{const u=String(r['Usuario Asignado']||'').trim().toLowerCase();return !u||u==='disponible'};
 const invOf=c=>D.INVENTARIO.find(y=>y['ID del Equipo']===c);
-function entregaDe(c){let n=0;for(const e of D.ENTREGAS){const k=+e['No.'];if(k>n&&lista(e['Códigos']).includes(c)&&!lista(e.Devueltos).includes(c))n=k}return n}
+let ED={};function idx(){ED={};for(const e of D.ENTREGAS){const k=+e['No.'],dv=lista(e.Devueltos);for(const c of lista(e['Códigos']))if(!dv.includes(c)&&k>(ED[c]||0))ED[c]=k}}
+const entregaDe=c=>ED[c]||0;
 const asig=c=>{const x=invOf(c);return !!x&&!libre(x)};
 const pend=e=>lista(e['Códigos']).filter(c=>!lista(e.Devueltos).includes(c)&&entregaDe(c)===+e['No.']&&asig(c));
 const hit=r=>!q||Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase());
@@ -133,7 +128,7 @@ const uniq=k=>[...new Set(D.INVENTARIO.map(r=>r[k]).filter(Boolean))].sort();
 const ix=t=>(D[t]||[]).map((r,i)=>[r,i]);
 let PS=10;try{PS=+localStorage.getItem('ps')||10}catch(e){}if(![10,20,30,50].includes(PS))PS=10;const PG={},pk=()=>tab+act;
 const pg=n=>{PG[pk()]=n;draw()};
-function setq(v){q=v;PG[pk()]=1;draw();const i=$('q');if(i){i.focus();i.setSelectionRange(q.length,q.length)}}
+let _st;function setq(v){q=v;clearTimeout(_st);_st=setTimeout(()=>{PG[pk()]=1;draw();const i=$('q');if(i){i.focus();i.setSelectionRange(q.length,q.length)}},150)}
 const bar=(x='',ph='Buscar...')=>`<div class="bar"><input id="q" type="search" placeholder="${ph}" value="${E(q)}" oninput="setq(this.value)">${x}</div>`;
 const pager=(tot,p,pgs)=>{const a=tot?(p-1)*PS+1:0,b=Math.min(p*PS,tot),ns=[];for(let i=Math.max(1,p-2);i<=Math.min(pgs,p+2);i++)ns.push(i);
  return`<div class="bar" style="justify-content:space-between;align-items:center"><span class="mu">Mostrando ${a}–${b} de ${tot}</span><span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span class="mu">Por página</span><select style="width:auto" onchange="PS=+this.value;try{localStorage.setItem('ps',PS)}catch(e){}PG[pk()]=1;draw()">${[10,20,30,50].map(n=>`<option ${n===PS?'selected':''}>${n}</option>`).join('')}</select><button class="s" ${p<=1?'disabled':''} onclick="pg(1)">«</button><button class="s" ${p<=1?'disabled':''} onclick="pg(${p-1})">‹</button>${ns.map(n=>`<button class="s ${n===p?'p':''}" onclick="pg(${n})">${n}</button>`).join('')}<button class="s" ${p>=pgs?'disabled':''} onclick="pg(${p+1})">›</button><button class="s" ${p>=pgs?'disabled':''} onclick="pg(${pgs})">»</button></span></div>`};
@@ -218,7 +213,8 @@ function verEnt(n){const i=D.ENTREGAS.findIndex(e=>+e['No.']===n);if(i>=0){tab='
 // ---------- Mantenimientos ----------
 function lastMant(){const m={};for(const r of D.MANTENIMIENTOS||[]){const c=r['ID del Equipo'],o=m[c];if(!o||String(r.Fecha)>String(o.Fecha)||(r.Fecha===o.Fecha&&+r['No.']>+o['No.']))m[c]=r}return m}
 function pendMant(){const hoy=today(),lim=addDays(hoy,30),L=[];for(const[c,r]of Object.entries(lastMant())){const p=String(r['Próximo Mantenimiento']||'');if(p&&p<=lim)L.push({c,r,p,venc:p<hoy})}return L.sort((a,b)=>a.p<b.p?-1:1)}
-function vMant(){if(act==='pend')return vPend();
+function vMant(){if(!D.MANTENIMIENTOS)return`<div class="card"><b>Mantenimientos todavía no está activo en el servidor</b><p class="mu">El script de Google que está en uso es una versión anterior. Pega el nuevo Code.gs en Apps Script y publícalo con Implementar &gt; Administrar implementaciones &gt; lápiz &gt; Versión: Nueva versión &gt; Implementar. Después recarga esta página.</p></div>`;
+ if(act==='pend')return vPend();
  return bar('','Buscar por equipo, técnico, descripción, No....')+tbl([['No.',r=>pad(r['No.'])],['Fecha'],['ID del Equipo'],['Tipo'],['Técnico'],['Estado'],['Próximo Mantenimiento'],['Costo']],ix('MANTENIMIENTOS').filter(([r])=>hit(r)).reverse(),(r,i)=>ra('MANTENIMIENTOS',i))}
 function vPend(){const L=pendMant(),hoy=today();
  return`<p class="mu">Equipos con mantenimiento vencido o que vence en los próximos 30 días, según su último mantenimiento registrado.</p>`+tbl([['Equipo',x=>E(x.c)],['Responsable',x=>{const e=invOf(x.c);return e?E(e['Usuario Asignado']||''):''}],['Último',x=>E(x.r.Fecha)],['Próximo',x=>E(x.p)],['Situación',x=>{const d=Math.round((new Date(x.p)-new Date(hoy))/864e5);return x.venc?`<span class="tag" style="color:#c0392b">Vencido hace ${-d} día(s)</span>`:`<span class="tag wn">En ${d} día(s)</span>`}]],L.map(x=>[x,0]),x=>W()?`<button class="s" onclick="mantPara('${E(x.c)}')">Registrar mantenimiento</button>`:'')}
