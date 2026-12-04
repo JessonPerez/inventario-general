@@ -13,6 +13,13 @@ input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-rad
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.w{grid-column:1/-1}label{font-size:12px;color:var(--mu)}
 table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{font-size:12px;color:var(--mu)}
 .tag{padding:1px 8px;border-radius:99px;border:1px solid var(--bd);font-size:12px}.ok{color:var(--ok)}.wn{color:var(--wn)}.mu{color:var(--mu)}.chip{margin-right:6px}
+body.lg{background:#e8ecef}@media(prefers-color-scheme:dark){body.lg{background:var(--bg)}}
+.lgc{max-width:460px;margin:70px auto;background:var(--sf);border-radius:16px;padding:40px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.lgs{text-align:center;color:var(--mu);font-size:13px;margin-bottom:6px}.lgt{text-align:center;font-size:24px;font-weight:600;padding-bottom:14px;border-bottom:3px solid #1a73e8;margin-bottom:18px}
+.lgc p.sub{text-align:center;margin:0 0 16px;font-size:15px}.lgc label{display:block;font-size:15px;font-weight:600;color:var(--mu);margin:14px 0 6px}
+.lgc input:not([type=checkbox]){padding:12px;border-radius:8px;font-size:14px;background:var(--sf);border-color:#cfd4da}.lgc label.ck{display:flex;align-items:center;gap:8px;font-weight:400;margin:10px 0 0}
+.lgc button.p{margin-top:22px;padding:11px 20px;font-size:16px;font-weight:bold;border-radius:6px;background:#0d6efd;border-color:#0d6efd;color:#fff}.lgf{text-align:center;color:var(--mu);margin-top:18px;font-size:14px}
+@media(max-width:520px){.lgc{margin:20px 12px;padding:26px}}
 #pr{display:none}
 @media print{@page{size:letter;margin:12mm}body{background:#fff}.app{display:none}#pr{display:block;background:#fff;color:#000;font:11px Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #pr table{min-width:0;width:100%;border-collapse:collapse}#pr td,#pr th{border:1px solid #000;color:#000;padding:3px 6px;white-space:normal;font-size:11px}#pr th{background:#a6a6a6;text-align:center}
@@ -36,13 +43,13 @@ let S=JSON.parse(sessionStorage.getItem('s')||'null'),D=null,AU=null,tab='INVENT
 async function api(p){const r=await fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({s:S&&S.token,...p})});const j=await r.json();if(j.error){if(j.error==='SESION')salir(true);throw j.error}return j}
 async function reload(){D=await api({a:'all'})}
 function salir(x){const t=S&&S.token;if(t&&!x)fetch(URL_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'logout',s:t})}).catch(()=>{});S=null;D=null;f=null;AU=null;sessionStorage.removeItem('s');if(x)alert('La sesión expiró. Ingresa de nuevo.');login()}
-function login(m=''){$('ttl').style.display='none';$('nav').innerHTML='';$('v').innerHTML=`<div class="card" style="max-width:360px;margin:40px auto"><b style="display:block;text-align:center;font-size:17px;line-height:1.3">${NOMBRE}</b><p class="mu" style="text-align:center;margin:6px 0 0">Ingresar al sistema</p><div style="display:grid;gap:10px;margin-top:14px"><div><label>Usuario</label><input id="lu" autocomplete="username"></div><div><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div><button class="p" onclick="entrar()">Entrar</button><span class="wn">${E(m)}</span></div></div>`;$('lu').focus()}
+function login(m=''){document.body.classList.add('lg');$('ttl').style.display='none';$('nav').innerHTML='';$('v').innerHTML=`<div class="lgc"><div class="lgs">${NOMBRE}</div><div class="lgt">Acceso al Sistema</div><p class="sub">Ingrese sus credenciales para continuar.</p><label for="lu">Usuario:</label><input id="lu" autocomplete="username" onkeydown="if(event.key==='Enter')$('lp').focus()"><label for="lp">Contraseña:</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"><label class="ck"><input type="checkbox" style="width:auto" onchange="$('lp').type=this.checked?'text':'password'"> Mostrar Contraseña</label><button class="p" onclick="entrar()">Ingresar</button><div class="wn" style="margin-top:12px;text-align:center">${E(m)}</div><div class="lgf">¿Necesitas acceso? Solicítalo al administrador del sistema.</div></div>`;$('lu').focus()}
 
 function instalacion(m=''){
-  $('ttl').style.display='none';$('nav').innerHTML='';
-  $('v').innerHTML=`<div class="card" style="max-width:430px;margin:40px auto">
-    <b style="display:block;text-align:center;font-size:17px">${NOMBRE}</b>
-    <p class="mu" style="margin:8px 0 14px;text-align:center">Configuración inicial: crea la cuenta del administrador principal.</p>
+  document.body.classList.add('lg');$('ttl').style.display='none';$('nav').innerHTML='';
+  $('v').innerHTML=`<div class="lgc">
+    <div class="lgs">${NOMBRE}</div><div class="lgt">Configuración inicial</div>
+    <p class="sub">Crea la cuenta del administrador principal.</p>
     <div style="display:grid;gap:10px">
       <div><label>Usuario administrador</label><input id="iu" autocomplete="username" maxlength="30" placeholder="Ej. admin.it"></div>
       <div><label>Contraseña (mínimo 8 caracteres)</label><input id="ip" type="password" autocomplete="new-password"></div>
@@ -90,7 +97,7 @@ function vAcc(){if(AU===null){api({a:'u_list'}).then(r=>{AU=r.rows;draw()}).catc
 async function accSave(){try{await api({a:'u_save',u:$('au').value.trim(),p:$('ap').value,rol:$('ar').value,on:$('aa').value});AU=null;draw()}catch(e){alert(e)}}
 async function accDel(u){if(!confirm('¿Borrar el usuario '+u+'?'))return;try{await api({a:'u_del',u});AU=null;draw()}catch(e){alert(e)}}
 const T={INVENTARIO:'Inventario',ENTREGAS:'Entregas',USUARIOS:'Usuarios',ACCESO:'Accesos'};
-function draw(){$('ttl').style.display='';$('nav').innerHTML=Object.keys(T).filter(k=>(k!=='ACCESO'||A())&&(k!=='USUARIOS'||D.USUARIOS)).map(k=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';q='';f=null;draw()">${T[k]}</button>`).join('')+`<button onclick="init()">Recargar</button><span class="mu" style="margin-left:auto;align-self:center">${E(S.u)} (${S.rol})</span><button onclick="clave()">Mi contraseña</button><button onclick="salir()">Salir</button>`;$('v').innerHTML=f?(f.t==='ENTREGAS'?vFE():vF()):{INVENTARIO:vInv,ENTREGAS:vEnt,USUARIOS:vUsr,ACCESO:vAcc}[tab]()}
+function draw(){document.body.classList.remove('lg');$('ttl').style.display='';$('nav').innerHTML=Object.keys(T).filter(k=>(k!=='ACCESO'||A())&&(k!=='USUARIOS'||D.USUARIOS)).map(k=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';q='';f=null;draw()">${T[k]}</button>`).join('')+`<button onclick="init()">Recargar</button><span class="mu" style="margin-left:auto;align-self:center">${E(S.u)} (${S.rol})</span><button onclick="clave()">Mi contraseña</button><button onclick="salir()">Salir</button>`;$('v').innerHTML=f?(f.t==='ENTREGAS'?vFE():vF()):{INVENTARIO:vInv,ENTREGAS:vEnt,USUARIOS:vUsr,ACCESO:vAcc}[tab]()}
 const hit=r=>!q||Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase());
 const bar=(x='')=>`<div class="bar"><input id="q" type="search" placeholder="Buscar..." value="${E(q)}" oninput="q=this.value;draw();const i=$('q');i.focus();i.setSelectionRange(q.length,q.length)">${x}${W()?`<button class="p" onclick="ed('${tab}',-1)">+ Nuevo</button>`:''}</div>`;
 const tbl=(cols,rows,act)=>`<div class="card tw"><table><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}<th></th></tr>${rows.map(([r,i])=>`<tr>${cols.map(c=>`<td>${c[1]?c[1](r):E(r[c[0]])}</td>`).join('')}<td>${act(r,i)}</td></tr>`).join('')||'<tr><td>Sin resultados</td></tr>'}</table></div>`;
